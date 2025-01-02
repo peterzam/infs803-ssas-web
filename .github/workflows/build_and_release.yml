@@ -1,0 +1,38 @@
+name: NPM build and release
+
+on:
+  push:
+    tags:
+      - "**"
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "22.14"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build project
+        run: REACT_APP_API_URL=${{ vars.REACT_APP_API_URL }} npm run build
+
+      - name: Zip build output
+        env:
+          BUILD_DIR: build
+        run: |
+          zip -r ./app.zip ${BUILD_DIR}
+
+      - name: Create Release
+        id: create_release
+        uses: ncipollo/release-action@v1
+        with:
+          token: ${{ secrets.SSAS_RELEASE_HTTP_CLONE }}
+          artifacts: ./app.zip
+          artifactContentType: application/zip
